@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Bookmark,
@@ -87,6 +87,73 @@ function ChannelAvatar({
         />
       )}
     </div>
+  );
+}
+
+const exactCountFormatter = new Intl.NumberFormat('en');
+const compactCountFormatter = new Intl.NumberFormat('en', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+function AnimatedStat({ label, value }: { label: string; value: string }) {
+  const normalizedValue = value.replace(/,/g, '').trim();
+  const target = Number(normalizedValue);
+  const canAnimate = normalizedValue !== '' && Number.isFinite(target);
+  const [count, setCount] = useState(0);
+  const currentCount = useRef(0);
+
+  useEffect(() => {
+    if (!canAnimate) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      currentCount.current = target;
+      setCount(target);
+      return;
+    }
+
+    const startCount = currentCount.current;
+    const startTime = performance.now();
+    const duration = 1200;
+    let frameId = 0;
+
+    const animate = (time: number) => {
+      const progress = Math.min((time - startTime) / duration, 1);
+      const easedProgress = 1 - Math.pow(1 - progress, 3);
+      const nextCount = Math.round(startCount + (target - startCount) * easedProgress);
+      currentCount.current = nextCount;
+      setCount(nextCount);
+
+      if (progress < 1) {
+        frameId = requestAnimationFrame(animate);
+      }
+    };
+
+    frameId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frameId);
+  }, [canAnimate, target]);
+
+  if (!canAnimate) {
+    return (
+      <p className="mt-1 truncate text-xl sm:text-2xl lg:text-3xl font-extrabold text-white">
+        {value}
+      </p>
+    );
+  }
+
+  return (
+    <p
+      aria-label={`${label}: ${value}`}
+      title={value}
+      className="mt-1 truncate text-xl sm:text-2xl lg:text-3xl font-extrabold tabular-nums text-white"
+    >
+      <span aria-hidden="true" className="sm:hidden">
+        {compactCountFormatter.format(count)}
+      </span>
+      <span aria-hidden="true" className="hidden sm:inline">
+        {exactCountFormatter.format(count)}
+      </span>
+    </p>
   );
 }
 
@@ -596,14 +663,14 @@ export default function VidyaBhavanApp() {
                     </span>
                   </div>
 
-                  <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
                     <ChannelAvatar
                       src={channel.avatarUrl}
                       name={channel.name}
-                      className="h-14 w-14 sm:h-20 sm:w-20 ring-2 sm:ring-4 ring-red-600/70 shadow-xl"
+                      className="h-12 w-12 sm:h-20 sm:w-20 ring-2 sm:ring-4 ring-red-600/70 shadow-xl"
                     />
                     <div className="min-w-0">
-                      <h1 className="font-display text-2xl sm:text-3xl lg:text-5xl font-extrabold leading-tight tracking-tight text-white break-words">
+                      <h1 className="font-display text-xl sm:text-3xl lg:text-5xl font-extrabold leading-tight tracking-tight text-white break-words">
                         {channel.name}
                       </h1>
                       <p className="mt-1 truncate text-xs sm:text-sm text-neutral-300">{channel.handle}</p>
@@ -612,31 +679,37 @@ export default function VidyaBhavanApp() {
 
                   <div className="grid grid-cols-3 gap-2 sm:gap-3 max-w-2xl">
                     {[
-                      { label: 'Subscribers', value: channel.subscribersText },
-                      { label: 'Videos', value: channel.videoCountText || String(videos.length) },
-                      { label: 'Views', value: channel.totalViewsText },
+                      { label: 'Subscribers', shortLabel: 'Subs', value: channel.subscribersText },
+                      {
+                        label: 'Videos',
+                        shortLabel: 'Videos',
+                        value: channel.videoCountText || String(videos.length),
+                      },
+                      { label: 'Views', shortLabel: 'Views', value: channel.totalViewsText },
                     ].map((stat) => (
                       <div
                         key={stat.label}
-                        className="min-w-0 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-3 sm:px-4 sm:py-4"
+                        className="min-w-0 rounded-xl border border-white/10 bg-white/[0.06] px-1.5 py-2.5 sm:px-4 sm:py-4"
                       >
-                        <p className="truncate text-[10px] sm:text-xs text-neutral-400">{stat.label}</p>
-                        <p className="mt-1 truncate text-xl sm:text-2xl lg:text-3xl font-extrabold tabular-nums text-white">
-                          {stat.value}
+                        <p className="truncate text-[10px] leading-4 sm:text-xs text-neutral-400">
+                          <span className="sm:hidden">{stat.shortLabel}</span>
+                          <span className="hidden sm:inline">{stat.label}</span>
                         </p>
+                        <AnimatedStat label={stat.label} value={stat.value} />
                       </div>
                     ))}
                   </div>
 
                   {/* Stats & CTAs */}
-                  <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2 sm:flex sm:flex-wrap pt-1">
+                  <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 sm:flex sm:flex-wrap pt-1">
                     <button
                       type="button"
                       onClick={() => latestVideo && setActiveVideo(latestVideo)}
+                      aria-label="Watch latest video"
                       className="inline-flex w-full items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-bold bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/30 transition-all sm:w-auto"
                     >
                       <Play className="w-4 h-4 fill-white" />
-                      Watch latest
+                      Watch
                     </button>
 
                     <a
