@@ -39,7 +39,7 @@ export const TEACHERS: TeacherProfile[] = [
     aliases: ['swapna sankar sir', 's shankar sir', 's sankar sir', 'shankar sir'],
     role: 'Geography & History Specialist',
     subjects: ['Geography', 'History'],
-    photoUrl: '',
+    photoUrl: '/teachers/swapna-sankar-sir.jpg',
     initials: 'SS',
     accentGradient: 'from-indigo-600 via-blue-600 to-cyan-500',
     badgeColor: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
