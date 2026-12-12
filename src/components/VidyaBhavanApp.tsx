@@ -794,10 +794,10 @@ export default function VidyaBhavanApp() {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
                 <h2 className="font-display text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white">
-                  Organized Subject Playlists
+                  Study by subject
                 </h2>
                 <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">
-                  All YouTube uploads neatly grouped by chapter and teacher with progress tracking
+                  Pick a playlist and continue learning.
                 </p>
               </div>
             </div>
@@ -808,46 +808,84 @@ export default function VidyaBhavanApp() {
                 const doneInTrack = trackVideos.filter((v) => completedIds.includes(v.id)).length;
                 const percent =
                   trackVideos.length > 0 ? Math.round((doneInTrack / trackVideos.length) * 100) : 0;
-                const firstVideoId = trackVideos[0]?.id ?? '';
+                const firstVideo = trackVideos[0];
 
                 return (
-                  <div
+                  <article
                     key={track.id}
-                    className="flex flex-col rounded-2xl bg-white dark:bg-[#181818] border border-neutral-200/80 dark:border-[#272727] overflow-hidden shadow-yt-card dark:shadow-yt-card-dark"
+                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-yt-card transition duration-200 hover:-translate-y-1 hover:border-neutral-300 hover:shadow-lg dark:border-[#272727] dark:bg-[#181818] dark:shadow-yt-card-dark dark:hover:border-[#414141]"
                   >
-                    <div className={`h-2 bg-gradient-to-r ${track.accentColor}`} />
-                    <div className="p-4 flex flex-col flex-1 gap-2.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-red-600 dark:text-red-400">{track.subject}</span>
-                        <span className="text-neutral-500 dark:text-neutral-400 font-medium">
-                          {trackVideos.length} {trackVideos.length === 1 ? 'video' : 'videos'}
-                        </span>
-                      </div>
+                    <div className={`h-1.5 bg-gradient-to-r ${track.accentColor}`} />
 
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (firstVideo) {
+                          handlePlayTrack(track.subject, firstVideo.id);
+                        } else {
+                          setSelectedSubject(track.subject);
+                          document.getElementById('videos')?.scrollIntoView({ behavior: 'smooth' });
+                        }
+                      }}
+                      aria-label={`${firstVideo ? 'Play' : 'Browse'} ${track.title} playlist`}
+                      className={`relative block w-full aspect-video overflow-hidden bg-gradient-to-br ${track.accentColor} text-left`}
+                    >
+                      {firstVideo && (
+                        <img
+                          src={firstVideo.thumbnailUrl}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            if (e.currentTarget.src !== firstVideo.fallbackThumbnailUrl) {
+                              e.currentTarget.src = firstVideo.fallbackThumbnailUrl;
+                            }
+                          }}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                      <span className="absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                        {trackVideos.length} {trackVideos.length === 1 ? 'video' : 'videos'}
+                      </span>
+                      <span className="absolute inset-0 flex items-center justify-center">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-red-600 text-white shadow-lg transition-transform group-hover:scale-110">
+                          <Play className="ml-0.5 h-5 w-5 fill-white" />
+                        </span>
+                      </span>
+                    </button>
+
+                    <div className="flex flex-1 flex-col gap-3 p-4">
                       <div>
-                        <h3 className="font-bold text-base text-neutral-900 dark:text-white leading-snug">
+                        <h3 className="font-display text-base font-bold leading-snug text-neutral-900 dark:text-white">
                           {track.title}
                         </h3>
-                        <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                        <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                           {track.odiaTitle}
                         </p>
                       </div>
 
-                      <p className="text-xs text-neutral-600 dark:text-neutral-400 line-clamp-2">
+                      <p className="line-clamp-2 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
                         {track.description}
                       </p>
 
-                      {/* Progress Bar */}
-                      <div className="mt-auto pt-2 space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
-                          <span>By {track.teacherName}</span>
-                          <span>
-                            {doneInTrack}/{trackVideos.length} ({percent}%)
+                      <div className="mt-auto space-y-2 border-t border-neutral-100 pt-3 dark:border-[#2a2a2a]">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+                          <span className="truncate">{track.teacherName}</span>
+                          <span className="shrink-0 tabular-nums">
+                            {doneInTrack}/{trackVideos.length} · {percent}%
                           </span>
                         </div>
-                        <div className="h-1.5 rounded-full bg-neutral-200 dark:bg-[#2a2a2a] overflow-hidden">
+                        <div
+                          className="h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-[#2a2a2a]"
+                          role="progressbar"
+                          aria-label={`${track.title} progress`}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={percent}
+                        >
                           <div
-                            className={`h-full bg-gradient-to-r ${track.accentColor}`}
+                            className={`h-full rounded-full bg-gradient-to-r ${track.accentColor} transition-[width] duration-500`}
                             style={{ width: `${percent}%` }}
                           />
                         </div>
@@ -855,21 +893,21 @@ export default function VidyaBhavanApp() {
                         <button
                           type="button"
                           onClick={() => {
-                            if (firstVideoId) {
-                              handlePlayTrack(track.subject, firstVideoId);
+                            if (firstVideo) {
+                              handlePlayTrack(track.subject, firstVideo.id);
                             } else {
                               setSelectedSubject(track.subject);
                               document.getElementById('videos')?.scrollIntoView({ behavior: 'smooth' });
                             }
                           }}
-                          className="mt-2 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-neutral-100 dark:bg-[#242424] hover:bg-red-600 hover:text-white dark:hover:bg-red-600 transition-colors"
+                          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-100 px-3 py-2.5 text-xs font-semibold text-neutral-900 transition-colors hover:bg-red-600 hover:text-white dark:bg-[#242424] dark:text-white dark:hover:bg-red-600"
                         >
                           <Play className="w-3.5 h-3.5 fill-current" />
-                          {trackVideos.length > 0 ? 'Start Playlist' : 'View Subject'}
+                          {firstVideo ? 'Start playlist' : 'Browse videos'}
                         </button>
                       </div>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
