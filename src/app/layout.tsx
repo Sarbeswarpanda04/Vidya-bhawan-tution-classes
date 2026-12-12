@@ -2,6 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { CHANNEL_INFO } from '@/data/channel';
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : 'https://vidyabhawantutionclasses.vercel.app');
+const siteLogo = '/vidyabhawantutionclasseslogo.png';
+
 export const viewport: Viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#F9F9F9' },
@@ -12,9 +19,17 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: `${CHANNEL_INFO.name} | BSE Odisha Class 10 Tuition & YouTube Video Classes`,
   description:
     'Official website of Vidya Bhavan Tuition Classes (Vidya Bhawan Tuition Classes) — Watch Class 10 BSE Odisha Mathematics, Life Science, Physical Science, Geography, History & English classes by Kahnu Sir, Swapna Sankar Sir, Naran Sir, Abinash Sir, and Nirbhaya Sir.',
+  alternates: {
+    canonical: '/',
+  },
+  icons: {
+    icon: [{ url: siteLogo, type: 'image/png', sizes: '512x512' }],
+    apple: [{ url: siteLogo }],
+  },
   keywords: [
     'Vidya Bhavan Tuition Classes',
     'Vidya Bhawan Tuition Classes',
@@ -42,10 +57,10 @@ export const metadata: Metadata = {
     siteName: CHANNEL_INFO.name,
     images: [
       {
-        url: CHANNEL_INFO.avatarUrl,
-        width: 900,
-        height: 900,
-        alt: CHANNEL_INFO.name,
+        url: siteLogo,
+        width: 500,
+        height: 500,
+        alt: `${CHANNEL_INFO.name} logo`,
       },
     ],
   },
@@ -54,7 +69,7 @@ export const metadata: Metadata = {
     title: `${CHANNEL_INFO.name} | Class 10 YouTube Tuition`,
     description:
       'Free BSE Odisha Class 10 video classes, playlists & quizzes by Kahnu Sir, Swapna Sankar Sir, Naran Sir, Abinash Sir & Nirbhaya Sir.',
-    images: [CHANNEL_INFO.avatarUrl],
+    images: [siteLogo],
   },
   robots: {
     index: true,
