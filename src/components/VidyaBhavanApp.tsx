@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Bookmark,
@@ -196,6 +196,7 @@ export default function VidyaBhavanApp() {
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [selectedSubject, setSelectedSubject] = useState<SubjectCategory>('All');
   const [selectedTeacher, setSelectedTeacher] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'latest' | 'views' | 'saved'>('latest');
@@ -306,18 +307,32 @@ export default function VidyaBhavanApp() {
   const regularVideos = useMemo(() => videos.filter((v) => !v.isShort), [videos]);
   const shorts = useMemo(() => videos.filter((v) => v.isShort), [videos]);
   const latestVideo = regularVideos[0] ?? videos[0];
+  const videoSearchIndex = useMemo(
+    () =>
+      new Map(
+        videos.map((video) => [
+          video.id,
+          `${video.cleanTitle} ${video.title} ${video.subject} ${video.teacherName} ${video.chapter} ${video.description}`
+            .toLowerCase(),
+        ])
+      ),
+    [videos]
+  );
 
   const filteredVideos = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const searchTerms = deferredSearchQuery
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
     let list = videos.filter((v) => {
       if (selectedSubject !== 'All' && v.subject !== selectedSubject) return false;
       if (selectedTeacher !== 'all' && v.teacherId !== selectedTeacher) return false;
       if (sortBy === 'saved' && !bookmarkedIds.includes(v.id)) return false;
 
-      if (q) {
-        const haystack =
-          `${v.cleanTitle} ${v.title} ${v.subject} ${v.teacherName} ${v.chapter} ${v.description}`.toLowerCase();
-        if (!haystack.includes(q)) return false;
+      if (searchTerms.length > 0) {
+        const haystack = videoSearchIndex.get(v.id) ?? '';
+        if (!searchTerms.every((term) => haystack.includes(term))) return false;
       }
       return true;
     });
@@ -331,7 +346,15 @@ export default function VidyaBhavanApp() {
     }
 
     return list;
-  }, [videos, selectedSubject, selectedTeacher, sortBy, searchQuery, bookmarkedIds]);
+  }, [
+    videos,
+    selectedSubject,
+    selectedTeacher,
+    sortBy,
+    deferredSearchQuery,
+    bookmarkedIds,
+    videoSearchIndex,
+  ]);
 
   const relatedForModal = useMemo(() => {
     if (!activeVideo) return [];
@@ -460,7 +483,14 @@ export default function VidyaBhavanApp() {
 
         {/* Center: YouTube Pill Search (full-width row on mobile, centered on desktop) */}
         <div className="w-full sm:flex-1 sm:max-w-xl">
-          <div className="relative flex items-center">
+          <form
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              document.getElementById('videos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            className="relative flex items-center"
+          >
             <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 pointer-events-none" />
             <input
               type="search"
@@ -468,6 +498,7 @@ export default function VidyaBhavanApp() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search subject, chapter, or teacher..."
               aria-label="Search videos, subjects, or teachers"
+              aria-controls="video-library"
               className="w-full pl-10 pr-9 py-2 rounded-full text-sm bg-neutral-100 dark:bg-[#181818] border border-neutral-200 dark:border-[#303030] focus:outline-none focus:ring-2 focus:ring-red-500/70 focus:border-red-500 placeholder:text-neutral-500"
             />
             {searchQuery && (
@@ -480,22 +511,11 @@ export default function VidyaBhavanApp() {
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
-          </div>
+          </form>
         </div>
 
         {/* Desktop Right Controls */}
         <div className="hidden sm:flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleSyncChannel()}
-            disabled={isSyncing}
-            title={`Sync latest uploads (${syncSourceLabel})`}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-neutral-100 dark:bg-[#212121] hover:bg-neutral-200 dark:hover:bg-[#2e2e2e] border border-neutral-200 dark:border-[#303030] transition-colors"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-red-500' : 'text-emerald-500'}`} />
-            <span>{isSyncing ? 'Syncing...' : 'Live Sync'}</span>
-          </button>
-
           <button
             type="button"
             onClick={() => setWatchlistOpen(true)}
@@ -557,6 +577,34 @@ export default function VidyaBhavanApp() {
               );
             })}
           </nav>
+
+          {sidebarOpen ? (
+            <button
+              type="button"
+              onClick={() => void handleSyncChannel()}
+              disabled={isSyncing}
+              title={`Sync latest uploads (${syncSourceLabel})`}
+              className="mt-3 w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold bg-neutral-100 dark:bg-[#222] hover:bg-neutral-200 dark:hover:bg-[#2a2a2a] disabled:opacity-60 transition-colors"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-red-500' : 'text-emerald-500'}`}
+              />
+              {isSyncing ? 'Syncing...' : 'Live Sync'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handleSyncChannel()}
+              disabled={isSyncing}
+              aria-label="Live Sync"
+              title={`Sync latest uploads (${syncSourceLabel})`}
+              className="mt-3 p-2.5 rounded-xl hover:bg-neutral-100 dark:hover:bg-[#222] disabled:opacity-60 transition-colors"
+            >
+              <RefreshCw
+                className={`w-5 h-5 ${isSyncing ? 'animate-spin text-red-500' : 'text-emerald-500'}`}
+              />
+            </button>
+          )}
 
           {sidebarOpen && (
             <>
@@ -649,10 +697,13 @@ export default function VidyaBhavanApp() {
                     void handleSyncChannel();
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-100 dark:bg-[#222]"
+                  disabled={isSyncing}
+                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-neutral-100 dark:bg-[#222] disabled:opacity-60"
                 >
-                  <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
-                  Sync YouTube Feed
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-red-500' : 'text-emerald-500'}`}
+                  />
+                  {isSyncing ? 'Syncing...' : 'Live Sync'}
                 </button>
               </div>
             </div>
@@ -1027,7 +1078,10 @@ export default function VidyaBhavanApp() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              <div
+                id="video-library"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
+              >
                 {filteredVideos.map((video) => (
                   <VideoCard
                     key={video.id}
