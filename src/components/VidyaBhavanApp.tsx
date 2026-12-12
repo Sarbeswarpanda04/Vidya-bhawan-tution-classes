@@ -6,7 +6,6 @@ import {
   Bookmark,
   BookOpen,
   Calendar,
-  CheckCircle2,
   ExternalLink,
   Flame,
   GraduationCap,
@@ -54,6 +53,42 @@ const SUBJECT_CHIPS: SubjectCategory[] = [
   'History',
   'English & Grammar',
 ];
+
+function ChannelAvatar({
+  src,
+  name,
+  className,
+}: {
+  src: string;
+  name: string;
+  className: string;
+}) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('');
+
+  return (
+    <div
+      role="img"
+      aria-label={name}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-red-600 to-amber-500 font-display font-bold text-white ${className}`}
+    >
+      {imageFailed ? (
+        <span>{initials}</span>
+      ) : (
+        <img
+          src={src}
+          alt=""
+          className="h-full w-full object-cover"
+          onError={() => setImageFailed(true)}
+        />
+      )}
+    </div>
+  );
+}
 
 export default function VidyaBhavanApp() {
   const [channel, setChannel] = useState<ChannelInfo>(CHANNEL_INFO);
@@ -278,10 +313,10 @@ export default function VidyaBhavanApp() {
 
             <a href="#home" className="flex items-center gap-2.5 group">
               <div className="relative">
-                <img
+                <ChannelAvatar
                   src={channel.avatarSmallUrl}
-                  alt={channel.name}
-                  className="w-9 h-9 rounded-full object-cover ring-2 ring-red-600/80"
+                  name={channel.name}
+                  className="h-9 w-9 ring-2 ring-red-600/80"
                 />
                 <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-red-600 flex items-center justify-center ring-2 ring-white dark:ring-[#0F0F0F]">
                   <Play className="w-2 h-2 fill-white text-white ml-[1px]" />
@@ -494,10 +529,10 @@ export default function VidyaBhavanApp() {
             >
               <div className="flex items-center justify-between border-b border-neutral-200 dark:border-[#242424] pb-3">
                 <div className="flex items-center gap-2.5">
-                  <img
+                  <ChannelAvatar
                     src={CHANNEL_INFO.avatarSmallUrl}
-                    alt={CHANNEL_INFO.name}
-                    className="w-8 h-8 rounded-full"
+                    name={CHANNEL_INFO.name}
+                    className="h-8 w-8"
                   />
                   <span className="font-display font-bold text-sm">{CHANNEL_INFO.name}</span>
                 </div>
@@ -547,68 +582,71 @@ export default function VidyaBhavanApp() {
               <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-red-600/20 blur-3xl pointer-events-none" />
               <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
 
-              <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-6 p-5 sm:p-8 items-center">
+              <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 p-4 sm:p-6 lg:p-8 items-center">
                 {/* Channel Info Column */}
-                <div className="lg:col-span-7 space-y-5">
+                <div className="min-w-0 lg:col-span-7 space-y-4 sm:space-y-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-600 text-white">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-red-600 text-white">
                       <Youtube className="w-3.5 h-3.5" />
-                      Official YouTube Classroom
+                      Official channel
                     </span>
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-neutral-200 border border-white/10">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-white/10 text-neutral-200 border border-white/10">
                       <GraduationCap className="w-3.5 h-3.5 text-amber-400" />
-                      {CHANNEL_INFO.board} • {CHANNEL_INFO.medium}
+                      BSE Odisha · Class 10
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-4">
-                    <img
+                  <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                    <ChannelAvatar
                       src={channel.avatarUrl}
-                      alt={`${channel.name} Logo`}
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover ring-4 ring-red-600/70 shadow-xl shrink-0"
+                      name={channel.name}
+                      className="h-14 w-14 sm:h-20 sm:w-20 ring-2 sm:ring-4 ring-red-600/70 shadow-xl"
                     />
-                    <div>
-                      <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                    <div className="min-w-0">
+                      <h1 className="font-display text-2xl sm:text-3xl lg:text-5xl font-extrabold leading-tight tracking-tight text-white break-words">
                         {channel.name}
                       </h1>
-                      <p className="text-xs sm:text-sm text-neutral-300 mt-1">
-                        {channel.handle} • {channel.subscribersText} subscribers •{' '}
-                        {videos.length} videos • {channel.totalViewsText} views
-                      </p>
+                      <p className="mt-1 truncate text-xs sm:text-sm text-neutral-300">{channel.handle}</p>
                     </div>
                   </div>
 
-                  <p className="text-sm sm:text-base text-neutral-300 leading-relaxed max-w-2xl">
-                    {channel.about}
-                  </p>
+                  <div className="grid grid-cols-3 gap-2 sm:gap-3 max-w-2xl">
+                    {[
+                      { label: 'Subscribers', value: channel.subscribersText },
+                      { label: 'Videos', value: channel.videoCountText || String(videos.length) },
+                      { label: 'Views', value: channel.totalViewsText },
+                    ].map((stat) => (
+                      <div
+                        key={stat.label}
+                        className="min-w-0 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-3 sm:px-4 sm:py-4"
+                      >
+                        <p className="truncate text-[10px] sm:text-xs text-neutral-400">{stat.label}</p>
+                        <p className="mt-1 truncate text-xl sm:text-2xl lg:text-3xl font-extrabold tabular-nums text-white">
+                          {stat.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
 
                   {/* Stats & CTAs */}
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2 sm:flex sm:flex-wrap pt-1">
                     <button
                       type="button"
                       onClick={() => latestVideo && setActiveVideo(latestVideo)}
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-full text-sm font-bold bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/30 transition-all"
+                      className="inline-flex w-full items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-bold bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/30 transition-all sm:w-auto"
                     >
                       <Play className="w-4 h-4 fill-white" />
-                      Watch Latest Class
+                      Watch latest
                     </button>
 
                     <a
                       href={channel.subscribeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-full text-sm font-bold bg-white text-neutral-950 hover:bg-neutral-200 transition-colors"
+                      className="inline-flex w-full items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-bold bg-white text-neutral-950 hover:bg-neutral-200 transition-colors sm:w-auto"
                     >
                       <Bell className="w-4 h-4" />
-                      Subscribe on YouTube
-                    </a>
-
-                    <a
-                      href="#teachers"
-                      className="inline-flex items-center gap-2 px-4 py-3 rounded-full text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-colors"
-                    >
-                      <Users className="w-4 h-4" />
-                      Meet 5 Teachers
+                      Subscribe
                     </a>
                   </div>
 
@@ -627,14 +665,13 @@ export default function VidyaBhavanApp() {
 
                 {/* Featured Latest Upload Card */}
                 {latestVideo && (
-                  <div className="lg:col-span-5">
-                    <div className="rounded-2xl bg-black/50 border border-white/15 p-3.5 space-y-3 backdrop-blur-md">
-                      <div className="flex items-center justify-between text-xs">
+                  <div className="min-w-0 lg:col-span-5">
+                    <div className="rounded-2xl bg-black/50 border border-white/15 p-3 sm:p-4 space-y-3 backdrop-blur-md">
+                      <div className="flex items-center justify-between text-[11px] sm:text-xs">
                         <span className="inline-flex items-center gap-1.5 font-bold text-red-400 uppercase tracking-wider">
                           <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                          Latest Upload
+                          Latest video
                         </span>
-                        <span className="text-neutral-400">{latestVideo.uploadedText}</span>
                       </div>
 
                       <button
@@ -667,8 +704,8 @@ export default function VidyaBhavanApp() {
                         <h2 className="font-bold text-sm sm:text-base text-white line-clamp-2">
                           {latestVideo.cleanTitle}
                         </h2>
-                        <p className="text-xs text-neutral-400 mt-1">
-                          {latestVideo.teacherName} • {latestVideo.subject} • {latestVideo.views}
+                        <p className="mt-1 truncate text-xs text-neutral-400">
+                          {latestVideo.teacherName} · {latestVideo.views}
                         </p>
                       </div>
                     </div>
@@ -677,31 +714,6 @@ export default function VidyaBhavanApp() {
               </div>
             </div>
 
-            {/* Quick Channel Highlights Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { label: 'Class 10 Board Focus', value: 'BSE Odisha', icon: GraduationCap },
-                { label: 'Video Lectures & Shorts', value: `${videos.length} Free Classes`, icon: Video },
-                { label: 'Dedicated Faculty', value: '5 Expert Teachers', icon: Users },
-                { label: 'Your Completed', value: `${completedIds.length} / ${videos.length} Watched`, icon: CheckCircle2 },
-              ].map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div
-                    key={stat.label}
-                    className="flex items-center gap-3 p-3.5 rounded-2xl bg-white dark:bg-[#181818] border border-neutral-200/80 dark:border-[#272727]"
-                  >
-                    <span className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
-                      <Icon className="w-5 h-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">{stat.label}</p>
-                      <p className="text-sm font-bold text-neutral-900 dark:text-white truncate">{stat.value}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
           </section>
 
           {/* SUBJECT PLAYLIST LEARNING TRACKS */}
@@ -918,10 +930,10 @@ export default function VidyaBhavanApp() {
           <footer className="border-t border-neutral-200 dark:border-[#242424] pt-8 pb-4 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <img
+                <ChannelAvatar
                   src={CHANNEL_INFO.avatarSmallUrl}
-                  alt={CHANNEL_INFO.name}
-                  className="w-10 h-10 rounded-full object-cover"
+                  name={CHANNEL_INFO.name}
+                  className="h-10 w-10"
                 />
                 <div>
                   <p className="font-display font-bold text-neutral-900 dark:text-white">
