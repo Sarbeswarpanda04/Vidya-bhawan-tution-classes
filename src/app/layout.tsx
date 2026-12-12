@@ -33,9 +33,6 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: CHANNEL_INFO.name }],
   creator: CHANNEL_INFO.name,
-  verification: {
-    google: 'YKrdXcrzvj-G3mqJYqFg0_HfmWNSFImjI5bOj7HViNQ',
-  },
   openGraph: {
     type: 'website',
     locale: 'en_IN',
