@@ -9,7 +9,7 @@ Official YouTube-themed educational web application for **Vidya Bhavan Tuition C
   - If the API key is missing or the API is unavailable, the app falls back to RSS and displays a sync warning when applicable.
 - **Dynamic Subject Playlists & Filter Chips**: Playlists update automatically by subject (`Mathematics`, `Life Science`, `Physical Science`, `Geography`, `History`, `English & Grammar`).
 - **Embedded YouTube Theater Player**: Watch full lectures and YouTube Shorts with Up-Next subject playlists, Next/Previous navigation, Watch Later bookmarks, and Completed progress tracking (`localStorage`).
-- **5 Faculty Showcase**: Profiles for **Kahnu Sir**, **Swapna Sankar Sir**, **Naran Sir**, **Abinash Sir**, and **Nirbhaya Sir**, with ready-to-replace portrait slots (`public/teachers/` + `src/data/teachers.ts`) and instant browser photo preview.
+- **5 Faculty Showcase**: Profiles for **Kahnu Sir**, **Swapna Sankar Sir**, **Naran Sir**, **Abinash Sir**, and **Nirbhaya Sir**, with fixed portrait slots configured in `public/teachers/` and `src/data/teachers.ts`.
 - **Mobile-First & SEO-Optimized**: Clean mobile header & bottom navigation, swipeable Shorts/Teachers shelves, light/dark theme toggle, OpenGraph metadata, JSON-LD `EducationalOrganization` + `VideoObject` schema, `sitemap.xml`, and `robots.txt`.
 
 ## Enabling YouTube Data API v3
@@ -27,6 +27,7 @@ Google may apply daily quota limits; if the API quota is exhausted or the key is
 ## Adding Teacher Photos Permanently
 1. Place images inside `public/teachers/` (e.g., `kahnu-sir.jpg`, `swapna-sankar-sir.jpg`, `naran-sir.jpg`, `abinash-sir.jpg`, `nirbhaya-sir.jpg`).
 2. Update `photoUrl` for each teacher in `src/data/teachers.ts` (e.g., `photoUrl: '/teachers/kahnu-sir.jpg'`).
+3. Teacher portraits are configured in code; there is no image picker or upload control in the frontend.
 
 ## Local Development
 ```bash

@@ -4,10 +4,7 @@ export interface TeacherProfile {
   aliases: string[];
   role: string;
   subjects: string[];
-  /**
-   * Drop your teacher portrait image in `public/teachers/` (e.g. `/teachers/kahnu-sir.jpg`)
-   * and set `photoUrl` below. Until then, the styled avatar & browser preview uploader are active.
-   */
+  /** Path to a fixed portrait in `public/teachers/`, or an empty string to show initials. */
   photoUrl: string;
   initials: string;
   accentGradient: string;
