@@ -90,6 +90,29 @@ function ChannelAvatar({
   );
 }
 
+function TeacherQuickAvatar({ teacher }: { teacher: (typeof TEACHERS)[number] }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  return (
+    <span
+      className={`flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${teacher.accentGradient} text-[10px] font-bold text-white`}
+    >
+      {teacher.photoUrl && !imageFailed ? (
+        <img
+          src={teacher.photoUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover object-top"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        teacher.initials
+      )}
+    </span>
+  );
+}
+
 const exactCountFormatter = new Intl.NumberFormat('en');
 const compactCountFormatter = new Intl.NumberFormat('en', {
   notation: 'compact',
@@ -555,11 +578,7 @@ export default function VidyaBhavanApp() {
                         : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-[#212121]'
                     }`}
                   >
-                    <span
-                      className={`w-6 h-6 rounded-full bg-gradient-to-br ${t.accentGradient} text-white text-[10px] font-bold flex items-center justify-center shrink-0`}
-                    >
-                      {t.initials}
-                    </span>
+                    <TeacherQuickAvatar teacher={t} />
                     <span className="truncate">{t.name}</span>
                   </button>
                 ))}
