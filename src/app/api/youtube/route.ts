@@ -166,28 +166,31 @@ async function fetchViaYouTubeDataApi(apiKey: string): Promise<{
 
   const liveChannel: ChannelInfo = {
     ...CHANNEL_INFO,
-    subscribersText: stats.subscriberCount
-      ? Number(stats.subscriberCount).toLocaleString()
-      : CHANNEL_INFO.subscribersText,
-    videoCountText: stats.videoCount
-      ? Number(stats.videoCount).toLocaleString()
-      : CHANNEL_INFO.videoCountText,
-    totalViewsText: stats.viewCount
-      ? Number(stats.viewCount).toLocaleString()
-      : CHANNEL_INFO.totalViewsText,
+    subscribersText:
+      stats.subscriberCount !== undefined
+        ? Number(stats.subscriberCount).toLocaleString()
+        : CHANNEL_INFO.subscribersText,
+    videoCountText:
+      stats.videoCount !== undefined
+        ? Number(stats.videoCount).toLocaleString()
+        : CHANNEL_INFO.videoCountText,
+    totalViewsText:
+      stats.viewCount !== undefined
+        ? Number(stats.viewCount).toLocaleString()
+        : CHANNEL_INFO.totalViewsText,
     avatarUrl: channelItem.snippet?.thumbnails?.high?.url ?? CHANNEL_INFO.avatarUrl,
     avatarSmallUrl: channelItem.snippet?.thumbnails?.medium?.url ?? CHANNEL_INFO.avatarSmallUrl,
   };
 
   if (!uploadsPlaylistId) {
-    return { channel: liveChannel, videos: INITIAL_VIDEOS };
+    throw new Error('YouTube Data API did not return the channel uploads playlist');
   }
 
-  // 2. Paginate through all uploads in the channel's uploads playlist (up to 200 videos)
+  // 2. Paginate through every page of the channel's uploads playlist
   const videoIds: string[] = [];
   let pageToken: string | undefined;
 
-  for (let page = 0; page < 4; page++) {
+  do {
     const playlistUrl = new URL('https://www.googleapis.com/youtube/v3/playlistItems');
     playlistUrl.searchParams.set('part', 'contentDetails');
     playlistUrl.searchParams.set('playlistId', uploadsPlaylistId);
@@ -198,7 +201,9 @@ async function fetchViaYouTubeDataApi(apiKey: string): Promise<{
     const plRes = await fetch(playlistUrl.toString(), {
       next: { revalidate: REVALIDATE_SECONDS },
     });
-    if (!plRes.ok) break;
+    if (!plRes.ok) {
+      throw new Error(`YouTube Data API playlistItems error: ${plRes.status}`);
+    }
     const plData = await plRes.json();
 
     for (const item of plData.items ?? []) {
@@ -207,8 +212,7 @@ async function fetchViaYouTubeDataApi(apiKey: string): Promise<{
     }
 
     pageToken = plData.nextPageToken;
-    if (!pageToken) break;
-  }
+  } while (pageToken);
 
   // 3. Fetch exact durations, view counts, titles, and thumbnails in batches of 50
   const apiVideos: VideoItem[] = [];
@@ -222,7 +226,9 @@ async function fetchViaYouTubeDataApi(apiKey: string): Promise<{
     const vRes = await fetch(videosUrl.toString(), {
       next: { revalidate: REVALIDATE_SECONDS },
     });
-    if (!vRes.ok) continue;
+    if (!vRes.ok) {
+      throw new Error(`YouTube Data API videos error: ${vRes.status}`);
+    }
     const vData = await vRes.json();
 
     for (const v of vData.items ?? []) {
@@ -256,7 +262,7 @@ async function fetchViaYouTubeDataApi(apiKey: string): Promise<{
 
   return {
     channel: liveChannel,
-    videos: apiVideos.length > 0 ? apiVideos : INITIAL_VIDEOS,
+    videos: apiVideos,
   };
 }
 
@@ -297,6 +303,7 @@ function parseYouTubeRss(xml: string): VideoItem[] {
 
 export async function GET() {
   const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+  let apiWarning: string | undefined;
 
   // Preferred path: Full YouTube Data API v3 sync when YOUTUBE_API_KEY is configured
   if (apiKey) {
@@ -309,8 +316,10 @@ export async function GET() {
         channel,
         videos,
       });
-    } catch {
-      // Fall through to free RSS sync
+    } catch (error) {
+      console.error('YouTube Data API sync failed; falling back to RSS.', error);
+      apiWarning =
+        'YouTube Data API is unavailable; showing RSS results instead. Check YOUTUBE_API_KEY and the server logs.';
     }
   }
 
@@ -338,14 +347,19 @@ export async function GET() {
       syncedAt: new Date().toISOString(),
       channel: CHANNEL_INFO,
       videos: merged,
+      ...(apiWarning ? { warning: apiWarning } : {}),
     });
-  } catch {
+  } catch (error) {
+    console.error('YouTube RSS sync failed; using the saved channel catalog.', error);
     return NextResponse.json({
       source: 'verified-channel-catalog',
       revalidateSeconds: REVALIDATE_SECONDS,
       syncedAt: new Date().toISOString(),
       channel: CHANNEL_INFO,
       videos: INITIAL_VIDEOS,
+      warning: apiWarning
+        ? `${apiWarning} YouTube RSS is also unavailable; showing the saved channel catalog.`
+        : 'YouTube RSS is unavailable; showing the saved channel catalog.',
     });
   }
 }

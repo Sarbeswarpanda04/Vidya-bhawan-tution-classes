@@ -61,6 +61,7 @@ export default function VidyaBhavanApp() {
   const [syncSource, setSyncSource] = useState<string>('verified-channel-catalog');
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
+  const [syncWarning, setSyncWarning] = useState<string>('');
 
   // UI & Navigation state
   const [darkMode, setDarkMode] = useState<boolean>(true);
@@ -99,8 +100,15 @@ export default function VidyaBhavanApp() {
     }
 
     void handleSyncChannel(controller.signal);
+    const refreshTimer = window.setInterval(
+      () => void handleSyncChannel(controller.signal),
+      5 * 60 * 1000
+    );
 
-    return () => controller.abort();
+    return () => {
+      window.clearInterval(refreshTimer);
+      controller.abort();
+    };
   }, []);
 
   const toggleTheme = () => {
@@ -118,24 +126,25 @@ export default function VidyaBhavanApp() {
     setIsSyncing(true);
     try {
       const res = await fetch('/api/youtube', { signal });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.channel) {
-          setChannel(data.channel);
-        }
-        if (Array.isArray(data.videos) && data.videos.length > 0) {
-          setVideos(data.videos);
-          setSyncSource(data.source ?? 'youtube-rss-live');
-          setLastSyncedAt(
-            new Date(data.syncedAt ?? Date.now()).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-          );
-        }
+      if (!res.ok) {
+        throw new Error(`YouTube sync returned ${res.status}`);
       }
+
+      const data = await res.json();
+      if (data.channel) setChannel(data.channel);
+      if (Array.isArray(data.videos)) setVideos(data.videos);
+      setSyncSource(data.source ?? 'verified-channel-catalog');
+      setSyncWarning(data.warning ?? '');
+      setLastSyncedAt(
+        new Date(data.syncedAt ?? Date.now()).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      );
     } catch {
-      // Graceful fallback to INITIAL_VIDEOS (or aborted on unmount)
+      if (!signal?.aborted) {
+        setSyncWarning('YouTube sync failed; showing the last loaded videos.');
+      }
     } finally {
       setIsSyncing(false);
     }
@@ -607,6 +616,11 @@ export default function VidyaBhavanApp() {
                     <p className="text-[11px] text-neutral-400 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
                       Synced via {syncSourceLabel} at {lastSyncedAt} (refreshes every 5 min)
+                    </p>
+                  )}
+                  {syncWarning && (
+                    <p role="status" className="text-[11px] text-amber-600 dark:text-amber-400">
+                      {syncWarning}
                     </p>
                   )}
                 </div>
