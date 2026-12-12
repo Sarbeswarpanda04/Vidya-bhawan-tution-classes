@@ -906,7 +906,7 @@ export default function VidyaBhavanApp() {
           <ShortsSection shorts={shorts} onPlay={setActiveVideo} />
 
           {/* 5 TEACHERS SECTION */}
-          <TeachersSection videos={videos} onFilterByTeacher={handleSelectTeacherFilter} />
+          <TeachersSection onFilterByTeacher={handleSelectTeacherFilter} />
 
           {/* INTERACTIVE POLLS & QUIZZES */}
           <QuizSection onWatchVideoById={handleWatchVideoById} />
