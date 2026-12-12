@@ -57,14 +57,39 @@ export default function VideoPlayerModal({
   const nextVideo =
     currentIdx >= 0 && currentIdx < relatedVideos.length - 1 ? relatedVideos[currentIdx + 1] : null;
 
-  const handleShare = async () => {
+  const showCopiedFeedback = () => {
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(video.url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      showCopiedFeedback();
     } catch {
-      // Fallback ignored
+      // Clipboard access can be blocked by browser permissions.
     }
+  };
+
+  const handleShare = async () => {
+    const shareData: ShareData = {
+      title: video.cleanTitle,
+      text: `${video.cleanTitle} — ${CHANNEL_INFO.name}`,
+      url: video.url,
+    };
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    await copyLink();
   };
 
   return (
